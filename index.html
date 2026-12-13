@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAP MM 入门</title>
+
+<!-- HyperFrames -->
+<script src="https://unpkg.com/hyperframes@latest/dist/hyperframes.js"></script>
+<!-- GSAP -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #050f0d;
+    --mm-accent: #10b981;
+    --mm-light: #34d399;
+    --mm-dim: #064e3b;
+    --fi-accent: #3b82f6;
+    --text-primary: #f0fdf4;
+    --text-muted: #86ada3;
+    --border: rgba(16,185,129,0.18);
+    --gold: #fbbf24;
+    --red: #ef4444;
+    --amber: #f59e0b;
+  }
+
+  body { background: var(--bg); font-family: 'Space Grotesk', sans-serif; overflow: hidden; }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+  }
+
+  .clip { opacity: 0; }
+
+  .grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(16,185,129,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(16,185,129,0.06) 1px, transparent 1px);
+    background-size: 80px 80px;
+  }
+
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    pointer-events: none;
+  }
+
+  /* ─── Section label ─── */
+  .section-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 5px 16px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    display: inline-block;
+  }
+  .section-tag.mm { background: rgba(16,185,129,0.15); color: var(--mm-accent); }
+
+  /* ─── Scene 1: Title ─── */
+  #s1 {
+    flex-direction: column;
+    text-align: center;
+  }
+  .s1-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 4px;
+    color: var(--mm-accent);
+    text-transform: uppercase;
+    padding: 6px 20px;
+    border: 1px solid rgba(16,185,129,0.4);
+    border-radius: 20px;
+    margin-bottom: 32px;
+    opacity: 0;
+  }
+  .s1-title {
+    font-size: 120px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text-primary);
+    margin-bottom: 12px;
+    opacity: 0;
+  }
+  .s1-title .mm { color: var(--mm-accent); }
+  .s1-subtitle {
+    font-size: 32px;
+    font-weight: 400;
+    color: var(--text-muted);
+    margin-bottom: 56px;
+    opacity: 0;
+  }
+  .s1-pills {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    opacity: 0;
+  }
+  .s1-pill {
+    font-size: 18px;
+    padding: 10px 28px;
+    border-radius: 50px;
+    font-weight: 600;
+    background: rgba(16,185,129,0.12);
+    border: 1px solid var(--mm-accent);
+    color: var(--mm-accent);
+  }
+  .s1-ghost {
+    position: absolute;
+    right: 40px;
+    top: 50%;
+    font-family: 'Space Mono', monospace;
+    font-size: 360px;
+    font-weight: 700;
+    color: rgba(16,185,129,0.04);
+    pointer-events: none;
+    white-space: nowrap;
+    letter-spacing: -12px;
+    opacity: 0;
+  }
+
+  /* ─── Scene 2: MM Overview ─── */
+  #s2 { flex-direction: column; align-items: flex-start; padding: 80px 120px; }
+  .s2-heading { font-size: 72px; font-weight: 700; color: var(--text-primary); line-height: 1.1; margin-bottom: 16px; opacity: 0; }
+  .s2-heading span { color: var(--mm-accent); }
+  .s2-desc { font-size: 24px; color: var(--text-muted); margin-bottom: 60px; max-width: 900px; line-height: 1.6; opacity: 0; }
+  .s2-cards { display: flex; gap: 28px; opacity: 0; }
+  .s2-card {
+    width: 340px;
+    padding: 32px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: rgba(16,185,129,0.05);
+    position: relative;
+    overflow: hidden;
+  }
+  .s2-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--mm-accent), transparent);
+  }
+  .s2-card-icon { font-size: 40px; margin-bottom: 16px; }
+  .s2-card-title { font-size: 22px; font-weight: 600; color: var(--text-primary); margin-bottom: 10px; }
+  .s2-card-body { font-size: 16px; color: var(--text-muted); line-height: 1.6; }
+
+  /* ─── Scene 3: 主数据 ─── */
+  #s3 { flex-direction: column; align-items: center; padding: 60px 120px; }
+  .s3-title { font-size: 68px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; opacity: 0; }
+  .s3-title span { color: var(--mm-accent); }
+  .s3-sub { font-size: 22px; color: var(--text-muted); margin-bottom: 50px; opacity: 0; }
+  .s3-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; width: 1600px; opacity: 0; }
+  .s3-card {
+    padding: 28px 24px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: rgba(16,185,129,0.04);
+    position: relative;
+    overflow: hidden;
+  }
+  .s3-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--mm-accent);
+  }
+  .s3-card-code { font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 2px; color: var(--mm-accent); margin-bottom: 10px; }
+  .s3-card-title { font-size: 20px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; }
+  .s3-card-desc { font-size: 14px; color: var(--text-muted); line-height: 1.5; }
+
+  /* ─── Scene 4: 采购流程 ─── */
+  #s4 { flex-direction: column; align-items: flex-start; padding: 60px 120px; }
+  .s4-title { font-size: 68px; font-weight: 700; color: var(--text-primary); margin-bottom: 14px; opacity: 0; }
+  .s4-title span { color: var(--mm-accent); }
+  .s4-sub { font-size: 22px; color: var(--text-muted); margin-bottom: 50px; opacity: 0; }
+  .s4-flow { display: flex; align-items: center; gap: 0; margin-bottom: 50px; opacity: 0; }
+  .s4-step { display: flex; flex-direction: column; align-items: center; width: 220px; }
+  .s4-step-num {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: rgba(16,185,129,0.15);
+    border: 2px solid var(--mm-accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Mono', monospace; font-size: 20px; font-weight: 700;
+    color: var(--mm-accent); margin-bottom: 12px;
+  }
+  .s4-step-label { font-size: 15px; color: var(--text-primary); font-weight: 500; text-align: center; line-height: 1.4; }
+  .s4-arrow { color: var(--mm-accent); font-size: 26px; margin: 0 6px; padding-bottom: 36px; opacity: 0.5; }
+  .s4-highlight {
+    width: 1600px;
+    padding: 24px 36px;
+    background: rgba(16,185,129,0.06);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    opacity: 0;
+  }
+  .s4-hl-icon { font-size: 32px; }
+  .s4-hl-text { font-size: 18px; color: var(--text-muted); line-height: 1.5; }
+  .s4-hl-text b { color: var(--mm-accent); }
+
+  /* ─── Scene 5: 库存管理 ─── */
+  #s5 { flex-direction: column; align-items: flex-start; padding: 60px 120px; }
+  .s5-title { font-size: 68px; font-weight: 700; color: var(--text-primary); margin-bottom: 14px; opacity: 0; }
+  .s5-title span { color: var(--mm-accent); }
+  .s5-sub { font-size: 22px; color: var(--text-muted); margin-bottom: 50px; opacity: 0; }
+  .s5-types { display: flex; gap: 28px; margin-bottom: 50px; opacity: 0; }
+  .s5-type {
+    flex: 1;
+    padding: 28px 28px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: rgba(16,185,129,0.04);
+  }
+  .s5-type-icon { font-size: 36px; margin-bottom: 14px; }
+  .s5-type-title { font-size: 20px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; }
+  .s5-type-desc { font-size: 15px; color: var(--text-muted); line-height: 1.5; }
+  .s5-stock-table { width: 1600px; border-collapse: collapse; opacity: 0; }
+  .s5-stock-table thead tr { background: rgba(16,185,129,0.1); }
+  .s5-stock-table th { font-family: 'Space Mono', monospace; font-size: 13px; letter-spacing: 2px; color: var(--mm-accent); padding: 14px 20px; text-align: left; border-bottom: 1px solid var(--border); }
+  .s5-stock-table td { font-size: 17px; color: var(--text-muted); padding: 14px 20px; border-bottom: 1px solid rgba(16,185,129,0.06); }
+  .s5-stock-table td:first-child { font-family: 'Space Mono', monospace; color: var(--mm-accent); font-size: 15px; }
+  .s5-stock-table td:nth-child(2) { color: var(--text-primary); font-weight: 500; }
+
+  /* ─── Scene 6: 发票校验 ─── */
+  #s6 { flex-direction: column; align-items: flex-start; padding: 60px 120px; }
+  .s6-title { font-size: 68px; font-weight: 700; color: var(--text-primary); margin-bottom: 14px; opacity: 0; }
+  .s6-title span { color: var(--mm-accent); }
+  .s6-sub { font-size: 22px; color: var(--text-muted); margin-bottom: 40px; opacity: 0; }
+  .s6-process { display: flex; align-items: flex-start; gap: 0; margin-bottom: 40px; opacity: 0; }
+  .s6-box {
+    width: 240px;
+    padding: 24px 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: rgba(16,185,129,0.04);
+    text-align: center;
+  }
+  .s6-box-icon { font-size: 32px; margin-bottom: 10px; }
+  .s6-box-title { font-size: 17px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
+  .s6-box-desc { font-size: 13px; color: var(--text-muted); line-height: 1.4; }
+  .s6-connector { color: var(--mm-accent); font-size: 24px; margin-top: 40px; opacity: 0.5; }
+  .s6-checks {
+    display: flex; gap: 24px;
+    width: 1600px;
+    opacity: 0;
+  }
+  .s6-check {
+    flex: 1;
+    padding: 18px 24px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .s6-check.ok { background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.25); }
+  .s6-check.warn { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.25); }
+  .s6-check-icon { font-size: 22px; }
+  .s6-check-text { font-size: 16px; color: var(--text-muted); }
+
+  /* ─── Scene 7: 模块集成 ─── */
+  #s7 { flex-direction: column; align-items: center; padding: 60px 120px; }
+  .s7-title { font-size: 68px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; opacity: 0; }
+  .s7-title span { color: var(--mm-accent); }
+  .s7-sub { font-size: 22px; color: var(--text-muted); margin-bottom: 50px; opacity: 0; }
+  .s7-diagram { position: relative; width: 1400px; height: 450px; opacity: 0; }
+  .s7-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 24px 40px;
+    background: rgba(16,185,129,0.12);
+    border: 2px solid var(--mm-accent);
+    border-radius: 16px;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--mm-accent);
+  }
+  .s7-node {
+    position: absolute;
+    padding: 16px 28px;
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .s7-node.fi { background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.4); color: #60a5fa; top: 40px; left: 80px; }
+  .s7-node.pp { background: rgba(168,85,247,0.12); border: 1px solid rgba(168,85,247,0.4); color: #c084fc; top: 40px; right: 80px; }
+  .s7-node.sd { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.4); color: #f87171; bottom: 40px; left: 80px; }
+  .s7-node.qm { background: rgba(234,179,8,0.12); border: 1px solid rgba(234,179,8,0.4); color: #fbbf24; bottom: 40px; right: 80px; }
+  .s7-line {
+    position: absolute;
+    height: 2px;
+    background: linear-gradient(90deg, var(--mm-accent), transparent);
+    opacity: 0.3;
+    transform-origin: left center;
+  }
+  .s7-line.l1 { top: 140px; left: 320px; width: 380px; transform: rotate(-25deg); }
+  .s7-line.l2 { top: 140px; right: 320px; width: 380px; transform: rotate(25deg); left: auto; }
+  .s7-line.l3 { bottom: 140px; left: 320px; width: 380px; transform: rotate(25deg); }
+  .s7-line.l4 { bottom: 140px; right: 320px; width: 380px; transform: rotate(-25deg); left: auto; }
+
+  /* ─── Scene 8: Summary ─── */
+  #s8 { flex-direction: column; text-align: center; }
+  .s8-eyebrow { font-family: 'Space Mono', monospace; font-size: 13px; letter-spacing: 4px; color: var(--gold); text-transform: uppercase; margin-bottom: 28px; opacity: 0; }
+  .s8-title { font-size: 100px; font-weight: 700; color: var(--text-primary); line-height: 1; margin-bottom: 12px; opacity: 0; }
+  .s8-title .mm { color: var(--mm-accent); }
+  .s8-subtitle { font-size: 26px; color: var(--text-muted); margin-bottom: 60px; opacity: 0; }
+  .s8-grid { display: flex; gap: 28px; justify-content: center; opacity: 0; }
+  .s8-cell {
+    padding: 28px 36px;
+    border-radius: 16px;
+    min-width: 220px;
+    background: rgba(16,185,129,0.08);
+    border: 1px solid rgba(16,185,129,0.25);
+  }
+  .s8-cell-num { font-family: 'Space Mono', monospace; font-size: 48px; font-weight: 700; color: var(--mm-accent); }
+  .s8-cell-label { font-size: 15px; color: var(--text-muted); margin-top: 6px; }
+  .s8-glow {
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(16,185,129,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    opacity: 0;
+  }
+</style>
+</head>
+<body>
+
+<div data-composition-id="mm-root" data-start="0" data-width="1920" data-height="1080">
+
+  <!-- Scene 1: Title (0–9s) -->
+  <div id="s1" class="scene clip" data-scene-id="s1-title" data-start="0" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="orb" style="width:700px;height:700px;background:radial-gradient(circle,rgba(16,185,129,0.1),transparent 70%);top:-200px;left:-200px;"></div>
+    <div class="orb" style="width:500px;height:500px;background:radial-gradient(circle,rgba(52,211,153,0.06),transparent 70%);bottom:-100px;right:0;"></div>
+    <div class="s1-ghost">MM</div>
+    <div class="s1-badge">SAP MODULE INTRO</div>
+    <div class="s1-title">
+      SAP <span class="mm">MM</span> 入门
+    </div>
+    <div class="s1-subtitle">Materials Management · 物料管理模块</div>
+    <div class="s1-pills">
+      <div class="s1-pill">采购 Procurement</div>
+      <div class="s1-pill">库存 Inventory</div>
+      <div class="s1-pill">发票校验 LIV</div>
+    </div>
+  </div>
+
+  <!-- Scene 2: MM Overview (9–18s) -->
+  <div id="s2" class="scene clip" data-scene-id="s2-mm" data-start="9" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="orb" style="width:800px;height:500px;background:radial-gradient(ellipse,rgba(16,185,129,0.07),transparent 70%);top:-150px;right:-200px;"></div>
+    <div class="section-tag mm">MODULE — MM</div>
+    <div class="s2-heading"><span>MM</span> 物料管理</div>
+    <div class="s2-desc">覆盖企业从采购需求到库存管理再到发票校验的完整物料流转链，是确保生产连续性和成本可控的核心模块。</div>
+    <div class="s2-cards">
+      <div class="s2-card">
+        <div class="s2-card-icon">🛒</div>
+        <div class="s2-card-title">采购管理</div>
+        <div class="s2-card-body">从采购申请（PR）到采购订单（PO）的完整流程，支持审批工作流与供应商管理。</div>
+      </div>
+      <div class="s2-card">
+        <div class="s2-card-icon">📦</div>
+        <div class="s2-card-title">库存管理</div>
+        <div class="s2-card-body">物料收发存全过程管理，支持收货（GR）、发货（GI）、转储及库存盘点。</div>
+      </div>
+      <div class="s2-card">
+        <div class="s2-card-icon">🧾</div>
+        <div class="s2-card-title">发票校验</div>
+        <div class="s2-card-body">三期匹配（PO / GR / Invoice），自动校验价格与数量差异，驱动付款流程。</div>
+      </div>
+      <div class="s2-card">
+        <div class="s2-card-icon">🔗</div>
+        <div class="s2-card-title">主数据管理</div>
+        <div class="s2-card-body">物料主数据、供应商主数据、采购信息记录等基础数据维护。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 3: 主数据 (18–27s) -->
+  <div id="s3" class="scene clip" data-scene-id="s3-master" data-start="18" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="section-tag mm" style="align-self:flex-start;">MM — 主数据</div>
+    <div class="s3-title"><span>主数据</span> Master Data</div>
+    <div class="s3-sub">MM 模块依赖以下四类核心主数据</div>
+    <div class="s3-grid">
+      <div class="s3-card s3-item">
+        <div class="s3-card-code">MARA / MARC</div>
+        <div class="s3-card-title">物料主数据</div>
+        <div class="s3-card-desc">描述物料的基本属性、采购视图、库存视图、MRP 视图等，贯穿全模块。</div>
+      </div>
+      <div class="s3-card s3-item">
+        <div class="s3-card-code">LFA1 / LFB1</div>
+        <div class="s3-card-title">供应商主数据</div>
+        <div class="s3-card-desc">维护供应商基本信息和公司代码视图，关联 FI 应付与 MM 采购。</div>
+      </div>
+      <div class="s3-card s3-item">
+        <div class="s3-card-code">EINA / EINE</div>
+        <div class="s3-card-title">采购信息记录</div>
+        <div class="s3-card-desc">记录特定供应商-物料组合的采购历史、报价与交货条件。</div>
+      </div>
+      <div class="s3-card s3-item">
+        <div class="s3-card-code">EORD</div>
+        <div class="s3-card-title">货源清单</div>
+        <div class="s3-card-desc">定义某段时间内允许为某物料供货的供应商清单，用于货源分配。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 4: 采购流程 (27–36s) -->
+  <div id="s4" class="scene clip" data-scene-id="s4-procure" data-start="27" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="section-tag mm">MM — 采购流程</div>
+    <div class="s4-title">采购<span>全流程</span></div>
+    <div class="s4-sub">P2P（Procure-to-Pay）是企业采购的标准端到端流程</div>
+    <div class="s4-flow">
+      <div class="s4-step">
+        <div class="s4-step-num">01</div>
+        <div class="s4-step-label">采购申请<br>PR</div>
+      </div>
+      <div class="s4-arrow">→</div>
+      <div class="s4-step">
+        <div class="s4-step-num">02</div>
+        <div class="s4-step-label">采购订单<br>PO</div>
+      </div>
+      <div class="s4-arrow">→</div>
+      <div class="s4-step">
+        <div class="s4-step-num">03</div>
+        <div class="s4-step-label">收货<br>GR</div>
+      </div>
+      <div class="s4-arrow">→</div>
+      <div class="s4-step">
+        <div class="s4-step-num">04</div>
+        <div class="s4-step-label">发票校验<br>LIV</div>
+      </div>
+      <div class="s4-arrow">→</div>
+      <div class="s4-step">
+        <div class="s4-step-num">05</div>
+        <div class="s4-step-label">付款<br>Payment</div>
+      </div>
+    </div>
+    <div class="s4-highlight s4-hl">
+      <div class="s4-hl-icon">💡</div>
+      <div class="s4-hl-text">每个步骤在 SAP 中自动生成凭证：<b>PR → 不产生会计凭证</b>；PO / GR / IR / Payment 均自动更新 FI 科目！</div>
+    </div>
+  </div>
+
+  <!-- Scene 5: 库存管理 (36–45s) -->
+  <div id="s5" class="scene clip" data-scene-id="s5-inv" data-start="36" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="section-tag mm">MM — 库存管理</div>
+    <div class="s5-title">库存<span>类型</span>与移动</div>
+    <div class="s5-sub">SAP 中对库存位置和状态的精细化控制</div>
+    <div class="s5-types">
+      <div class="s5-type s5-row">
+        <div class="s5-type-icon">📥</div>
+        <div class="s5-type-title">收货（GR）</div>
+        <div class="s5-type-desc">采购订单或生产订单的入库操作，增加非限制库存，触发FI过账。</div>
+      </div>
+      <div class="s5-type s5-row">
+        <div class="s5-type-icon">📤</div>
+        <div class="s5-type-title">发货（GI）</div>
+        <div class="s5-type-desc">生产发料、销售出库或成本中心领料，减少库存，计入相应成本对象。</div>
+      </div>
+      <div class="s5-type s5-row">
+        <div class="s5-type-icon">🔄</div>
+        <div class="s5-type-title">转储（Transfer）</div>
+        <div class="s5-type-desc">工厂内/间库存转移，支持一步法和两步法，维护库存地点准确性。</div>
+      </div>
+    </div>
+    <table class="s5-stock-table s5-tbl">
+      <thead>
+        <tr>
+          <th>库存类型</th>
+          <th>中文</th>
+          <th>含义</th>
+          <th>可否使用</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="s5-tr"><td>Unrestricted</td><td>非限制库存</td><td>可自由用于生产/销售</td><td>✅ 可用</td></tr>
+        <tr class="s5-tr"><td>Quality Inspection</td><td>质检库存</td><td>等待 IQC 结果</td><td>⚠️ 受限</td></tr>
+        <tr class="s5-tr"><td>Blocked</td><td>冻结库存</td><td>不合格或待处置</td><td>❌ 不可用</td></tr>
+        <tr class="s5-tr"><td>Intransit</td><td>在途库存</td><td>跨工厂转移中</td><td>⏳ 暂不可用</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Scene 6: 发票校验 (45–54s) -->
+  <div id="s6" class="scene clip" data-scene-id="s6-liv" data-start="45" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="section-tag mm">MM — 发票校验</div>
+    <div class="s6-title">发票<span>校验</span> LIV</div>
+    <div class="s6-sub">「三期匹配」确保付款准确，防止多付或重复付款</div>
+    <div class="s6-process">
+      <div class="s6-box s6-p">
+        <div class="s6-box-icon">📝</div>
+        <div class="s6-box-title">采购订单<br>PO</div>
+        <div class="s6-box-desc">价格 / 条款</div>
+      </div>
+      <div class="s6-connector">→</div>
+      <div class="s6-box s6-p">
+        <div class="s6-box-icon">📦</div>
+        <div class="s6-box-title">收货<br>GR</div>
+        <div class="s6-box-desc">实际数量 / 日期</div>
+      </div>
+      <div class="s6-connector">→</div>
+      <div class="s6-box s6-p">
+        <div class="s6-box-icon">🧾</div>
+        <div class="s6-box-title">供应商发票<br>Invoice</div>
+        <div class="s6-box-desc">核对价格 / 数量</div>
+      </div>
+    </div>
+    <div class="s6-checks">
+      <div class="s6-check ok">
+        <div class="s6-check-icon">✅</div>
+        <div class="s6-check-text">价格匹配 — 发票价 = PO 价</div>
+      </div>
+      <div class="s6-check ok">
+        <div class="s6-check-icon">✅</div>
+        <div class="s6-check-text">数量匹配 — 发票量 ≤ GR 量</div>
+      </div>
+      <div class="s6-check warn">
+        <div class="s6-check-icon">⚠️</div>
+        <div class="s6-check-text">容差检查 — 小差异可配置放行</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 7: 模块集成 (54–63s) -->
+  <div id="s7" class="scene clip" data-scene-id="s7-int" data-start="54" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="section-tag mm">MM — 模块集成</div>
+    <div class="s7-title">MM 与<span>周边模块</span></div>
+    <div class="s7-sub">MM 是 SAP 集成最紧密的模块之一</div>
+    <div class="s7-diagram s7-dia">
+      <div class="s7-center">MM 物料管理</div>
+      <div class="s7-node fi">FI 财务会计<br><span style="font-size:13px;opacity:0.7">应付 / 科目确定</span></div>
+      <div class="s7-node pp">PP 生产计划<br><span style="font-size:13px;opacity:0.7">BOM / 工单发料</span></div>
+      <div class="s7-node sd">SD 销售分销<br><span style="font-size:13px;opacity:0.7">可用性检查</span></div>
+      <div class="s7-node qm">QM 质量管理<br><span style="font-size:13px;opacity:0.7">检验 / 放行</span></div>
+      <div class="s7-line l1"></div>
+      <div class="s7-line l2"></div>
+      <div class="s7-line l3"></div>
+      <div class="s7-line l4"></div>
+    </div>
+  </div>
+
+  <!-- Scene 8: Summary (63–72s) -->
+  <div id="s8" class="scene clip" data-scene-id="s8-summary" data-start="63" data-duration="9">
+    <div class="grid-bg"></div>
+    <div class="s8-glow" id="s8-glow"></div>
+    <div class="s8-eyebrow">COURSE RECAP</div>
+    <div class="s8-title">
+      <span class="mm">MM</span>
+    </div>
+    <div class="s8-subtitle">从采购到付款 — 企业供应链的数字化中枢</div>
+    <div class="s8-grid">
+      <div class="s8-cell">
+        <div class="s8-cell-num">4</div>
+        <div class="s8-cell-label">核心主数据类型</div>
+      </div>
+      <div class="s8-cell">
+        <div class="s8-cell-num">5</div>
+        <div class="s8-cell-label">P2P 关键步骤</div>
+      </div>
+      <div class="s8-cell">
+        <div class="s8-cell-num">3</div>
+        <div class="s8-cell-label">库存状态类型</div>
+      </div>
+      <div class="s8-cell">
+        <div class="s8-cell-num">∞</div>
+        <div class="s8-cell-label">与 FI/PP/SD 集成</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /composition -->
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+  // ─── SCENE 1: Title (0–9s) ───
+  const s1 = 0;
+  tl.set('#s1', { opacity: 1 }, s1);
+  tl.fromTo('.s1-ghost', { x: 60, yPercent: -50, opacity: 0 },
+    { x: 0, yPercent: -50, opacity: 1, duration: 1.8, ease: 'power2.out' }, s1);
+  tl.to('.s1-ghost', { x: -24, yPercent: -50, duration: 6.5, ease: 'sine.inOut', overwrite: 'auto' }, s1 + 2.0);
+  tl.fromTo('.s1-badge', { y: -20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s1 + 0.4);
+  tl.fromTo('.s1-title', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9 }, s1 + 0.8);
+  tl.fromTo('.s1-subtitle', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s1 + 1.3);
+  tl.fromTo('.s1-pills', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s1 + 1.7);
+  tl.to('#s1', { opacity: 0, duration: 0.6 }, s1 + 8.3);
+
+  // ─── SCENE 2: MM Overview (9–18s) ───
+  const s2 = 9;
+  tl.set('#s2', { opacity: 1 }, s2);
+  tl.fromTo('#s2 .section-tag', { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6 }, s2 + 0.2);
+  tl.fromTo('.s2-heading', { x: -40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7 }, s2 + 0.5);
+  tl.fromTo('.s2-desc', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s2 + 0.9);
+  tl.fromTo('.s2-cards', { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s2 + 1.3);
+  tl.fromTo('.s2-card', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, stagger: 0.12 }, s2 + 1.4);
+  tl.to('#s2', { opacity: 0, duration: 0.6 }, s2 + 8.3);
+
+  // ─── SCENE 3: 主数据 (18–27s) ───
+  const s3 = 18;
+  tl.set('#s3', { opacity: 1 }, s3);
+  tl.fromTo('#s3 .section-tag', { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6 }, s3 + 0.2);
+  tl.fromTo('.s3-title', { y: -30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s3 + 0.5);
+  tl.fromTo('.s3-sub', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s3 + 0.9);
+  tl.fromTo('.s3-grid', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, overwrite: 'auto' }, s3 + 1.2);
+  tl.fromTo('.s3-item', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, stagger: 0.1 }, s3 + 1.4);
+  tl.to('#s3', { opacity: 0, duration: 0.6 }, s3 + 8.3);
+
+  // ─── SCENE 4: 采购流程 (27–36s) ───
+  const s4 = 27;
+  tl.set('#s4', { opacity: 1 }, s4);
+  tl.fromTo('#s4 .section-tag', { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6 }, s4 + 0.2);
+  tl.fromTo('.s4-title', { y: -30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s4 + 0.5);
+  tl.fromTo('.s4-sub', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s4 + 0.9);
+  tl.fromTo('.s4-flow', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s4 + 1.2);
+  tl.fromTo('.s4-step', { scale: 0.85, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, stagger: 0.1 }, s4 + 1.4);
+  tl.fromTo('.s4-hl', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s4 + 2.2);
+  tl.to('#s4', { opacity: 0, duration: 0.6 }, s4 + 8.3);
+
+  // ─── SCENE 5: 库存管理 (36–45s) ───
+  const s5 = 36;
+  tl.set('#s5', { opacity: 1 }, s5);
+  tl.fromTo('#s5 .section-tag', { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6 }, s5 + 0.2);
+  tl.fromTo('.s5-title', { y: -30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s5 + 0.5);
+  tl.fromTo('.s5-sub', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s5 + 0.9);
+  tl.fromTo('.s5-types', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s5 + 1.2);
+  tl.fromTo('.s5-row', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, stagger: 0.1 }, s5 + 1.4);
+  tl.fromTo('.s5-tbl', { opacity: 0 }, { opacity: 1, duration: 0.5, overwrite: 'auto' }, s5 + 2.0);
+  tl.fromTo('.s5-tr', { x: -20, opacity: 0 }, { x: 0, opacity: 1, duration: 0.3, stagger: 0.08 }, s5 + 2.2);
+  tl.to('#s5', { opacity: 0, duration: 0.6 }, s5 + 8.3);
+
+  // ─── SCENE 6: 发票校验 (45–54s) ───
+  const s6 = 45;
+  tl.set('#s6', { opacity: 1 }, s6);
+  tl.fromTo('#s6 .section-tag', { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6 }, s6 + 0.2);
+  tl.fromTo('.s6-title', { y: -30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s6 + 0.5);
+  tl.fromTo('.s6-sub', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s6 + 0.9);
+  tl.fromTo('.s6-process', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s6 + 1.2);
+  tl.fromTo('.s6-p', { scale: 0.9, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, stagger: 0.1 }, s6 + 1.4);
+  tl.fromTo('.s6-checks', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s6 + 2.0);
+  tl.fromTo('.s6-check', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, stagger: 0.1 }, s6 + 2.2);
+  tl.to('#s6', { opacity: 0, duration: 0.6 }, s6 + 8.3);
+
+  // ─── SCENE 7: 模块集成 (54–63s) ───
+  const s7 = 54;
+  tl.set('#s7', { opacity: 1 }, s7);
+  tl.fromTo('#s7 .section-tag', { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6 }, s7 + 0.2);
+  tl.fromTo('.s7-title', { y: -30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s7 + 0.5);
+  tl.fromTo('.s7-sub', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s7 + 0.9);
+  tl.fromTo('.s7-dia', { scale: 0.9, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.8, ease: 'back.out(1.1)' }, s7 + 1.2);
+  tl.fromTo('.s7-node', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, stagger: 0.1 }, s7 + 1.6);
+  tl.fromTo('.s7-line', { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 0.3, duration: 0.5, stagger: 0.08 }, s7 + 2.0);
+  tl.to('#s7', { opacity: 0, duration: 0.6 }, s7 + 8.3);
+
+  // ─── SCENE 8: Summary (63–72s) ───
+  const s8 = 63;
+  tl.set('#s8', { opacity: 1 }, s8);
+  tl.fromTo('#s8-glow', { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.8, ease: 'sine.inOut' }, s8 + 0.1);
+  tl.to('#s8-glow', { scale: 1.12, duration: 3.5, yoyo: true, repeat: 2, ease: 'sine.inOut', overwrite: 'auto' }, s8 + 2.0);
+  tl.fromTo('.s8-eyebrow', { y: -20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, s8 + 0.5);
+  tl.fromTo('.s8-title', { scale: 0.85, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.0, ease: 'back.out(1.2)' }, s8 + 0.9);
+  tl.fromTo('.s8-subtitle', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s8 + 1.6);
+  tl.fromTo('.s8-grid', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, s8 + 2.0);
+  tl.fromTo('.s8-cell', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, stagger: 0.1 }, s8 + 2.2);
+
+  // Register timeline
+  window.__timelines = window.__timelines || {};
+  window.__timelines['mm-root'] = tl;
+});
+</script>
+</body>
+</html>
